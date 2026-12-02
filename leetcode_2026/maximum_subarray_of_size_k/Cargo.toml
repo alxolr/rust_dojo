@@ -1,0 +1,6 @@
+[package]
+name = "maximum_subarray_of_size_k"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]

@@ -1,0 +1,6 @@
+[package]
+name = "concatenate_non_zero_digits_and_multiply_by_sum_ii_3756"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]

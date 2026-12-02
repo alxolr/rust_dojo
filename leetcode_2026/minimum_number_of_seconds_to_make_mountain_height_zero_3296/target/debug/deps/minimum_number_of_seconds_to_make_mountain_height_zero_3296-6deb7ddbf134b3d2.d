@@ -1,0 +1,5 @@
+/home/alxolr/Work/rustland/rust_dojo/leetcode_2026/minimum_number_of_seconds_to_make_mountain_height_zero_3296/target/debug/deps/minimum_number_of_seconds_to_make_mountain_height_zero_3296-6deb7ddbf134b3d2.d: src/lib.rs
+
+/home/alxolr/Work/rustland/rust_dojo/leetcode_2026/minimum_number_of_seconds_to_make_mountain_height_zero_3296/target/debug/deps/minimum_number_of_seconds_to_make_mountain_height_zero_3296-6deb7ddbf134b3d2: src/lib.rs
+
+src/lib.rs:

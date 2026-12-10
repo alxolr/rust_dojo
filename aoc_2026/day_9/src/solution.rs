@@ -33,7 +33,24 @@ fn get_tile(grid: &Vec<Vec<char>>, (row, col): (isize, isize)) -> Option<char> {
 }
 
 fn compute_cost(grid: &Vec<Vec<char>>) -> u64 {
-    16
+    let mut sum = 0;
+    for row in 0..grid.len() {
+        for col in 0..grid[0].len() {
+            let cost = match grid[row][col] {
+                '|' => 2,
+                '-' => 3,
+                '┌' => 5,
+                '┐' => 7,
+                '└' => 11,
+                '┘' => 13,
+                _ => 0,
+            };
+
+            sum += cost * (1 + row + 1000 * col) as u64
+        }
+    }
+
+    sum
 }
 
 impl Solution {
@@ -41,7 +58,7 @@ impl Solution {
         let mut grid = parse(input);
         let mut hashmap = BTreeMap::new();
 
-        print_grid(&grid);
+        // print_grid(&grid);
 
         // initialize the possibilities hashmap
         for row in 0..grid.len() {
@@ -142,7 +159,6 @@ impl Solution {
 
             hashmap.retain(|_k, opts| opts.len() > 1);
 
-            print_grid(&grid);
             if prev_grid == grid {
                 break;
             } else {
@@ -150,10 +166,19 @@ impl Solution {
             }
         }
 
+        print_grid(&grid);
+
+        // println!("{:?}", hashmap.get(&(1, 0)));
+        // println!("{:?}", hashmap.get(&(1, 1)));
+        // println!("{:?}", hashmap.get(&(2, 0)));
+        // println!("{:?}", hashmap.get(&(2, 1)));
+
         Ok(compute_cost(&grid))
     }
 
     pub fn part_2(input: &str) -> Result<i32> {
+        // for part 2 we do a similar appraoch
+
         Ok(0)
     }
 }
@@ -199,7 +224,7 @@ mod tests {
         |.........
         ..||..-.-.
         .........."#;
-        assert_eq!(Solution::part_1(input)?, 0);
+        assert_eq!(Solution::part_1(input)?, 1853455);
 
         Ok(())
     }

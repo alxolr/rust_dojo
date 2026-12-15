@@ -1,7 +1,50 @@
 use std::collections::HashSet;
 
+use nom::{
+    branch::alt,
+    bytes::complete::tag,
+    character::complete::{char, multispace0, space0, u64 as parse_u64},
+    multi::separated_list0,
+    sequence::{delimited, preceded, separated_pair, terminated},
+    IResult, Parser,
+};
+
 use crate::error::Result;
 pub struct Solution;
+
+#[derive(Debug, Clone)]
+enum Op {
+    Append(u64),
+    Octal,
+    Div(u64),
+    Backspace,
+    Mul(u64),
+    Replace((u64, u64)),
+}
+
+fn parse_op(input: &str) -> IResult<&str, Op> {
+    delimited(
+        char('['),
+        alt((
+            preceded(char('*'), parse_u64).map(Op::Mul),
+            preceded(char('/'), parse_u64).map(Op::Div),
+            separated_pair(parse_u64, tag("->"), parse_u64).map(Op::Replace),
+            parse_u64.map(Op::Append),
+            tag("bksp").map(|_| Op::Backspace),
+            tag("oct").map(|_| Op::Octal),
+        )),
+        char(']'),
+    )
+    .parse(input)
+}
+
+fn parse(input: &str) -> IResult<&str, Vec<Op>> {
+    terminated(
+        separated_list0(space0, delimited(space0, parse_op, space0)),
+        multispace0,
+    )
+    .parse(input)
+}
 
 fn append(state: u64, num: u64) -> u64 {
     state * 10 + num
@@ -41,29 +84,25 @@ fn octal(state: u64) -> u64 {
 fn backtrack<'a>(
     curr_depth: usize,
     depth: usize,
-    curr: &mut Vec<&'a str>,
-    solutions: &mut Vec<Vec<&'a str>>,
-    options: &Vec<&'a str>,
+    curr: &mut Vec<Op>,
+    solutions: &mut Vec<Vec<Op>>,
+    options: &Vec<Op>,
 ) {
     // that's a valid solution
-    solutions.push(curr.to_vec());
+    solutions.push(curr.clone());
 
     if curr_depth == depth {
         return;
     }
 
     for opt in options {
-        curr.push(opt);
+        curr.push(opt.clone());
         backtrack(curr_depth + 1, depth, curr, solutions, options);
         curr.pop();
     }
 }
 
-fn backtrack_part2<'a>(
-    curr: &mut Vec<&'a str>,
-    solutions: &mut HashSet<u64>,
-    options: &Vec<&'a str>,
-) {
+fn backtrack_part2<'a>(curr: &mut Vec<Op>, solutions: &mut HashSet<u64>, options: &Vec<Op>) {
     let digits = process(curr);
     if digits.to_string().len() > 4 || solutions.contains(&digits) {
         return;
@@ -72,49 +111,31 @@ fn backtrack_part2<'a>(
     solutions.insert(digits);
 
     for opt in options {
-        curr.push(opt);
+        curr.push(opt.clone());
         backtrack_part2(curr, solutions, options);
         curr.pop();
     }
 }
 
-fn parse(input: &str) -> Vec<&str> {
-    input.split_ascii_whitespace().collect()
-}
-
-fn process(ops: &Vec<&str>) -> u64 {
-    let mut state = 0;
-
-    for op in ops {
-        let cleaned = op.replace("[", "").replace("]", "");
-        match &cleaned {
-            item if cleaned.len() == 1 => state = append(state, item.parse::<u64>().unwrap_or(0)), // append logic
-            _ if cleaned.contains("/") => {
-                let num = (&cleaned[1..]).parse::<u64>().unwrap_or(0);
-                state = div(state, num);
-            }
-            _ if cleaned.contains("*") => {
-                let num = (&cleaned[1..]).parse::<u64>().unwrap_or(0);
-                state = mul(state, num);
-            }
-            _ if cleaned.contains("->") => {
-                let from = (&cleaned[0..1]).parse::<u64>().unwrap_or(0);
-                let to = (&cleaned[3..]).parse::<u64>().unwrap_or(0);
-
-                state = replace(state, from, to)
-            }
-            _ if cleaned.contains("oct") => state = octal(state),
-            _ if cleaned.contains("bksp") => state = backspace(state),
-            _ => {}
+fn process(ops: &Vec<Op>) -> u64 {
+    ops.into_iter().fold(0, |mut state, op| {
+        match op {
+            Op::Append(num) => state = append(state, *num),
+            Op::Octal => state = octal(state),
+            Op::Div(num) => state = div(state, *num),
+            Op::Backspace => state = backspace(state),
+            Op::Mul(num) => state = mul(state, *num),
+            Op::Replace((from, to)) => state = replace(state, *from, *to),
         }
-    }
 
-    state
+        state
+    })
 }
 
 impl Solution {
     pub fn part_1(input: &str) -> Result<u64> {
-        let options = parse(input);
+        let (_, options) = parse(input).unwrap_or_default();
+
         let mut solutions = Vec::new();
         backtrack(0, 3, &mut Vec::new(), &mut solutions, &options);
 
@@ -129,7 +150,7 @@ impl Solution {
     }
 
     pub fn part_2(input: &str) -> Result<u64> {
-        let options = parse(input);
+        let (_, options) = parse(input).unwrap_or_default();
         let mut solutions = HashSet::new();
         backtrack_part2(&mut Vec::new(), &mut solutions, &options);
 
@@ -141,6 +162,7 @@ impl Solution {
 
 #[cfg(test)]
 mod tests {
+
     use super::*;
 
     #[test]

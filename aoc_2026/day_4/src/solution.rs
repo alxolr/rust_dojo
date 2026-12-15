@@ -1,3 +1,10 @@
+use nom::{
+    bytes::complete::take_till1,
+    character::complete::{line_ending, multispace0, space0},
+    multi::separated_list1,
+    sequence::{delimited, terminated},
+    IResult, Parser,
+};
 use rayon::iter::IntoParallelIterator;
 use rayon::iter::ParallelIterator;
 
@@ -6,24 +13,31 @@ pub struct Solution;
 
 impl Solution {
     pub fn part_1(input: &str) -> Result<u64> {
-        let result = parse(input)
-            .into_par_iter()
-            .map(min_operations)
-            .sum::<u64>();
+        let (_, lines) = parse(input).unwrap_or_default();
+
+        let result = lines.into_par_iter().map(min_operations).sum::<u64>();
 
         Ok(result)
     }
 
     pub fn part_2(input: &str) -> Result<u64> {
-        let input = parse(input).join("");
+        let (_, lines) = parse(input).unwrap_or_default();
+        let input = lines.join("");
         let result = min_operations(&input);
 
         Ok(result)
     }
 }
 
-fn parse(input: &str) -> Vec<&str> {
-    input.lines().map(|line| line.trim()).collect()
+fn parse(input: &str) -> IResult<&str, Vec<&str>> {
+    terminated(
+        separated_list1(
+            line_ending,
+            delimited(space0, take_till1(|c: char| c.is_whitespace()), space0),
+        ),
+        multispace0,
+    )
+    .parse(input)
 }
 
 fn min_operations(line: &str) -> u64 {

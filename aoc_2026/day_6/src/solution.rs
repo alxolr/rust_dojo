@@ -1,5 +1,15 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 
+use nom::{
+    bytes::tag,
+    character::complete::{
+        char, line_ending, multispace0, not_line_ending, space0, u16 as parse_u16,
+    },
+    multi::{separated_list0, separated_list1},
+    sequence::{delimited, separated_pair, terminated},
+    IResult, Parser,
+};
+
 use crate::error::Result;
 pub struct Solution;
 
@@ -93,19 +103,26 @@ impl Solution {
     }
 }
 
-fn parse(input: &str) -> HashMap<u16, Vec<u16>> {
-    input
-        .lines()
-        .filter_map(|line| {
-            if let Some((from, to)) = line.trim().split_once("-") {
-                let from = from.parse::<u16>().unwrap_or(0);
-                let to: Vec<u16> = to.split(",").flat_map(|item| item.parse::<u16>()).collect();
+type Edge = (u16, Vec<u16>);
 
-                Some((from, to))
-            } else {
-                None
-            }
-        })
+fn parse_line(input: &str) -> IResult<&str, (u16, Vec<u16>)> {
+    delimited(
+        space0,
+        separated_pair(parse_u16, tag("-"), separated_list0(char(','), parse_u16)),
+        space0,
+    )
+    .parse(input)
+}
+
+fn parse_lines(input: &str) -> IResult<&str, Vec<Edge>> {
+    terminated(separated_list0(line_ending, parse_line), multispace0).parse(input)
+}
+
+fn parse(input: &str) -> HashMap<u16, Vec<u16>> {
+    let (_, lines) = parse_lines(input).unwrap_or_default();
+
+    lines
+        .into_iter()
         .fold(HashMap::new(), |mut acc, (from, to)| {
             let entry = acc.entry(from).or_insert(vec![]);
             entry.extend(to.clone());
